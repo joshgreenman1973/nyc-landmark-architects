@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NYC landmark architects</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+<style>
+@font-face { font-family:'Halyard'; src:local('Halyard Display'),local('HalyardDisplay'); font-weight:900; }
+@font-face { font-family:'Halyard'; src:local('Halyard Text Bold'),local('HalyardText-Bold'); font-weight:700; }
+@font-face { font-family:'Halyard'; src:local('Halyard Text'),local('HalyardText-Regular'); font-weight:400; }
+@font-face { font-family:'Gascogne'; src:local('Gascogne Extra Light'),local('Gascogne-ExtraLight'),local('Gascogne'); font-weight:200; }
+
+*,*::before,*::after { margin:0; padding:0; box-sizing:border-box; }
+
+:root {
+  --black:#050507; --white:#ffffff; --cloud:#dddddd; --paper:#f6f4ef;
+  --chartreuse:#dde44c; --orange:#ff7c53; --periwinkle:#9b9fbc;
+  --magenta:#e7466d; --charcoal:#707175; --indigo:#394882; --cerulean:#217ebe;
+  --font:'Halyard','Helvetica Neue',Arial,sans-serif;
+  --serif:'Gascogne',Georgia,'Times New Roman',serif;
+  /* era ramp */
+  --e1:#394882; --e2:#217ebe; --e3:#2fae9b; --e4:#dde44c; --e5:#ff7c53; --e6:#e7466d; --e0:#b8b8bd;
+}
+
+html,body { height:100%; font-family:var(--font); background:var(--black); color:var(--black); }
+body { display:flex; overflow:hidden; }
+
+/* Sidebar */
+.sidebar { width:380px; min-width:380px; background:var(--white); display:flex; flex-direction:column; z-index:1000; overflow:hidden; border-right:1px solid var(--cloud); }
+.sb-head { padding:20px 22px 16px; border-bottom:3px solid var(--chartreuse); }
+.sb-head h1 { font-weight:900; font-size:23px; letter-spacing:-0.01em; line-height:1.05; }
+.sb-head .sub { font-family:var(--serif); font-weight:200; font-size:14px; color:var(--charcoal); margin-top:6px; line-height:1.4; }
+
+.stats { display:flex; gap:0; border-bottom:1px solid var(--cloud); }
+.stat { flex:1; padding:14px 16px; border-right:1px solid var(--cloud); }
+.stat:last-child { border-right:none; }
+.stat .n { font-family:var(--serif); font-weight:200; font-size:30px; line-height:1; color:var(--black); }
+.stat .l { font-size:10.5px; text-transform:uppercase; letter-spacing:0.07em; color:var(--charcoal); margin-top:5px; }
+
+.controls { padding:16px 22px; overflow-y:auto; flex:1; }
+.search-wrap { position:relative; margin-bottom:14px; }
+#search { width:100%; padding:11px 12px 11px 34px; border:1.5px solid var(--black); font-family:var(--font); font-size:14px; border-radius:0; }
+#search:focus { outline:none; border-color:var(--cerulean); }
+.search-wrap::before { content:''; position:absolute; left:11px; top:50%; transform:translateY(-50%); width:14px; height:14px; border:1.6px solid var(--charcoal); border-radius:50%; }
+.search-wrap::after { content:''; position:absolute; left:21px; top:60%; width:7px; height:1.6px; background:var(--charcoal); transform:rotate(45deg); transform-origin:left; }
+
+.group { margin-bottom:16px; }
+.group > .lab { font-size:11px; text-transform:uppercase; letter-spacing:0.07em; color:var(--charcoal); font-weight:700; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; }
+.clearbtn { font-size:10px; text-transform:uppercase; letter-spacing:0.05em; color:var(--cerulean); cursor:pointer; border:none; background:none; font-family:var(--font); font-weight:700; }
+.clearbtn:hover { text-decoration:underline; }
+
+.chips { display:flex; flex-wrap:wrap; gap:6px; }
+.chip { font-size:12px; padding:5px 11px; border:1.3px solid var(--cloud); background:var(--white); cursor:pointer; border-radius:20px; font-family:var(--font); transition:all .12s; }
+.chip:hover { border-color:var(--black); }
+.chip.on { background:var(--black); color:var(--white); border-color:var(--black); }
+
+select { width:100%; padding:9px 10px; border:1.3px solid var(--cloud); font-family:var(--font); font-size:13px; background:var(--white); border-radius:0; cursor:pointer; }
+select:focus { outline:none; border-color:var(--cerulean); }
+
+.slider-row { display:flex; align-items:center; gap:10px; }
+.slider-row input[type=range] { flex:1; accent-color:var(--orange); }
+.yr-out { font-family:var(--serif); font-size:15px; min-width:88px; text-align:right; }
+
+.toolbar { display:flex; gap:8px; margin-bottom:14px; }
+.tool { flex:1; font-size:12px; font-weight:700; padding:9px; border:1.3px solid var(--black); background:var(--white); cursor:pointer; font-family:var(--font); text-transform:uppercase; letter-spacing:0.04em; }
+.tool:hover { background:var(--chartreuse); }
+
+/* architect spotlight */
+.arch-list { display:flex; flex-direction:column; gap:1px; background:var(--cloud); border:1px solid var(--cloud); }
+.arch-row { display:flex; justify-content:space-between; align-items:center; padding:8px 11px; background:var(--white); cursor:pointer; gap:8px; }
+.arch-row:hover { background:var(--paper); }
+.arch-row.on { background:var(--indigo); color:var(--white); }
+.arch-row .nm { font-size:13px; font-weight:700; line-height:1.2; }
+.arch-row .ct { font-family:var(--serif); font-size:15px; white-space:nowrap; }
+.arch-row .bar { height:3px; background:var(--orange); margin-top:4px; }
+.arch-row.on .bar { background:var(--chartreuse); }
+
+/* results */
+.results { border-top:1px solid var(--cloud); }
+.res-row { padding:10px 22px; border-bottom:1px solid var(--paper); cursor:pointer; }
+.res-row:hover { background:var(--paper); }
+.res-row .ad { font-weight:700; font-size:13px; }
+.res-row .meta { font-size:11.5px; color:var(--charcoal); margin-top:2px; }
+
+/* map */
+#map { flex:1; height:100%; background:#e9e7e1; }
+.leaflet-popup-content-wrapper { border-radius:0; border:2px solid var(--black); box-shadow:6px 6px 0 rgba(5,5,7,0.15); }
+.leaflet-popup-content { margin:0; width:280px !important; }
+.pop { font-family:var(--font); }
+.pop .pad { padding:14px 16px; }
+.pop h3 { font-size:16px; font-weight:900; line-height:1.15; }
+.pop .yr { font-family:var(--serif); font-size:13px; color:var(--charcoal); margin-top:2px; }
+.pop .arch { margin-top:10px; padding-top:10px; border-top:1px solid var(--cloud); }
+.pop .arch .who { font-size:15px; font-weight:700; color:var(--indigo); }
+.pop .arch .role { font-size:10px; text-transform:uppercase; letter-spacing:0.06em; color:var(--charcoal); }
+.pop dl { margin-top:10px; display:grid; grid-template-columns:auto 1fr; gap:3px 10px; font-size:12px; }
+.pop dt { color:var(--charcoal); }
+.pop dd { font-weight:700; }
+.pop .tag { display:inline-block; background:var(--paper); border:1px solid var(--cloud); padding:2px 7px; font-size:11px; margin-top:8px; }
+.pop a.more { display:block; margin-top:10px; font-size:11px; font-weight:700; color:var(--cerulean); text-transform:uppercase; letter-spacing:0.04em; }
+
+/* legend */
+.legend { position:absolute; bottom:18px; right:14px; background:var(--white); border:1.5px solid var(--black); padding:10px 12px; z-index:900; font-size:11px; box-shadow:4px 4px 0 rgba(5,5,7,0.12); }
+.legend .lt { font-weight:700; text-transform:uppercase; letter-spacing:0.05em; font-size:10px; margin-bottom:6px; }
+.legend .row { display:flex; align-items:center; gap:7px; margin-bottom:3px; }
+.legend .sw { width:12px; height:12px; border-radius:50%; border:1px solid rgba(0,0,0,0.2); }
+
+.spot-info { background:var(--indigo); color:var(--white); padding:13px 22px; }
+.spot-info .nm { font-size:16px; font-weight:900; }
+.spot-info .det { font-size:12px; margin-top:5px; line-height:1.5; opacity:0.92; }
+.spot-info .x { float:right; cursor:pointer; font-weight:700; font-size:16px; }
+
+.foot { padding:12px 22px; font-size:11px; color:var(--charcoal); border-top:1px solid var(--cloud); line-height:1.5; }
+.foot a { color:var(--cerulean); }
+
+.wd-toggle { display:flex; align-items:center; gap:9px; padding:10px 12px; margin-bottom:14px; border:1.3px dashed var(--charcoal); cursor:pointer; font-size:12.5px; line-height:1.3; }
+.wd-toggle:hover { background:var(--paper); }
+.wd-toggle input { width:16px; height:16px; accent-color:var(--magenta); cursor:pointer; }
+.wd-toggle #wd-count { color:var(--charcoal); }
+.mobile-toggle { display:none; }
+@media (max-width:760px) {
+  body { flex-direction:column; }
+  .sidebar { width:100%; min-width:0; height:50%; border-right:none; border-bottom:1px solid var(--cloud); }
+  #map { height:50%; }
+}
+.markercluster-count { font-family:var(--font); font-weight:700; }
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="sb-head">
+    <h1>Who designed New York's landmarks</h1>
+    <div class="sub">38,105 designated buildings, searchable by architect, builder, style and era.</div>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="n" id="s-buildings">0</div><div class="l">Buildings shown</div></div>
+    <div class="stat"><div class="n" id="s-arch">0</div><div class="l">Architects / builders</div></div>
+    <div class="stat"><div class="n" id="s-span">—</div><div class="l">Year range</div></div>
+  </div>
+  <div id="spot-info" class="spot-info" style="display:none"></div>
+  <div class="controls">
+    <div class="toolbar">
+      <button class="tool" id="btn-random">Surprise me</button>
+      <button class="tool" id="btn-reset">Reset all</button>
+    </div>
+    <label class="wd-toggle" id="wd-toggle-wrap">
+      <input type="checkbox" id="wd-toggle">
+      <span>Add notable buildings beyond landmarks <span id="wd-count"></span></span>
+    </label>
+    <div class="search-wrap">
+      <input id="search" type="text" placeholder="Search architect, address, building, owner..." autocomplete="off">
+    </div>
+
+    <div class="group">
+      <div class="lab">Borough</div>
+      <div class="chips" id="boro-chips"></div>
+    </div>
+
+    <div class="group">
+      <div class="lab"><span>Construction era</span></div>
+      <div class="slider-row">
+        <input type="range" id="yr-min" min="1650" max="2016" value="1650" step="1">
+        <span class="yr-out" id="yr-out">1650–2016</span>
+      </div>
+      <div class="slider-row" style="margin-top:6px">
+        <input type="range" id="yr-max" min="1650" max="2016" value="2016" step="1">
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="lab">Architectural style</div>
+      <select id="style-sel"><option value="">All styles</option></select>
+    </div>
+
+    <div class="group">
+      <div class="lab">Original use</div>
+      <select id="use-sel"><option value="">All uses</option></select>
+    </div>
+
+    <div class="group">
+      <div class="lab"><span>Architect spotlight</span><button class="clearbtn" id="arch-clear">clear</button></div>
+      <div class="arch-list" id="arch-list"></div>
+    </div>
+  </div>
+
+  <div class="foot">
+    Data: NYC Landmarks Preservation Commission (LPC) building database (NYC Open Data); beyond-landmarks layer and architect links from Wikidata / Wikipedia.
+    <a href="METHODOLOGY.md">Methodology</a>
+  </div>
+</aside>
+
+<div id="map"></div>
+<div class="legend" id="legend"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<script src="data.js?v=3"></script>
+<script src="extras.js?v=3"></script>
+<script src="app.js?v=3"></script>
+</body>
+</html>

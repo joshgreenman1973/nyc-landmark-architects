@@ -1,0 +1,3 @@
+# large regenerable download (re-fetched by prep_data.py)
+raw_data.geojson
+.DS_Store
