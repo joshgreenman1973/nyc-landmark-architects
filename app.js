@@ -34,7 +34,7 @@ const state = {
 
 // ---- map ----
 const map = L.map("map", { preferCanvas: true, zoomControl: true }).setView([40.715, -73.96], 11);
-L.tileLayer("https://cartodb-basemaps-{s}.global.ssl.fastly.net/light_all/{z}/{x}/{y}.png", {
+L.tileLayer("https://cartodb-basemaps-{s}.global.ssl.fastly.net/light_all/{z}/{x}/{y}.png?key=cb1_2r82_1_ae4e70b6166057bc41b89638", {
   attribution: '&copy; OpenStreetMap, &copy; CARTO',
   subdomains: "abcd", maxZoom: 19,
 }).addTo(map);
