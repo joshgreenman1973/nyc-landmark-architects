@@ -18,15 +18,15 @@ Data was downloaded on 2026-05-20. To refresh, run `python3 prep_data.py`.
 ## What is included
 
 - **38,105 buildings** with a mappable location.
-- Every record retains its source attributes where present: architect/builder, owner/developer, construction date, primary and secondary architectural style, primary building material, original use, building type, historic district, individual-landmark name, address, borough, and Borough-Block-Lot (BBL) identifier.
+- Every record retains its source attributes where present: architect/builder, owner/developer, construction date, primary and secondary architectural style, primary building material, original use, building type, historic district, individual-landmark name, address, borough and Borough-Block-Lot (BBL) identifier.
 
 ## Processing steps (`prep_data.py`)
 
 1. **Download** the full dataset as GeoJSON from NYC Open Data (limit 60,000; the set is ~38,000 rows).
 2. **Compute a centroid** for each building's polygon footprint using the standard shoelace-formula polygon centroid. For multi-polygon footprints, the largest ring is used. Centroids are rounded to five decimal places (~1 metre). Markers are points at these centroids; original footprints are not drawn.
 3. **Clean placeholder values.** LPC uses the string `"0"` as an empty placeholder throughout the dataset; these are treated as blank. Whitespace is normalized.
-4. **Normalize unknown architects.** Values such as `"Not determined"`, `"Undetermined"`, `"Unknown"`, and similar are treated as *no attribution* so they do not appear as named architects. Those buildings still appear on the map and are labelled "Not attributed in LPC records."
-5. **Derive a numeric year** for filtering from the first four-digit year found in the `date_low`, `date_high`, or `date_combo` fields. Buildings with no parseable year are kept and shown in grey ("Undetermined").
+4. **Normalize unknown architects.** Values such as `"Not determined"`, `"Undetermined"`, `"Unknown"` and similar are treated as *no attribution* so they do not appear as named architects. Those buildings still appear on the map and are labelled "Not attributed in LPC records."
+5. **Derive a numeric year** for filtering from the first four-digit year found in the `date_low`, `date_high` or `date_combo` fields. Buildings with no parseable year are kept and shown in grey ("Undetermined").
 6. **Drop empty fields** from each record to reduce file size, and write everything to `data.js`.
 
 ## Counts (as downloaded)
@@ -56,9 +56,9 @@ Data was downloaded on 2026-05-20. To refresh, run `python3 prep_data.py`.
 
 ## Architect name normalization
 
-The raw `arch_build` field records the same firm or person many different ways: with role tags `(architect)` / `(builder)`, with the responsible partner in brackets (`McKim, Mead & White [Stanford White]`), with `(attributed)`, joined to a builder by a comma, or with a co-architect after a slash or semicolon. Left as-is, one firm splits into dozens of entries.
+The raw `arch_build` field records the same firm or person many different ways: with role tags `(architect)` / `(builder)`, with the responsible partner in brackets (`McKim, Mead & White [Stanford White]`), with `(attributed)`, joined to a builder by a comma or with a co-architect after a slash or semicolon. Left as-is, one firm splits into dozens of entries.
 
-A deterministic canonicalization (`canon_arch` in `prep_data.py`) collapses these for grouping, search, and the architect spotlight:
+A deterministic canonicalization (`canon_arch` in `prep_data.py`) collapses these for grouping, search and the architect spotlight:
 
 1. `(or)` uncertainty → keep the first candidate.
 2. An explicit `(architect)` tag → drop everything after it (removes the trailing builder).
@@ -74,7 +74,7 @@ Each architect links to an authoritative source. Verified English Wikipedia arti
 
 ## Beyond-landmarks layer (Wikidata)
 
-An optional overlay ("Add notable buildings beyond landmarks") shows **1,522 New York City buildings that have a named architect in Wikidata**, regardless of landmark status. This is a genuine extension past the LPC set: it includes non-landmark notable buildings (for example recent civic and cultural buildings).
+An optional overlay ("Add notable buildings beyond landmarks") shows **1,522 New York City buildings that have a named architect in Wikidata**, regardless of landmark status. This extends past the LPC set: it includes non-landmark notable buildings (for example recent civic and cultural buildings).
 
 - Source: Wikidata Query Service (SPARQL), items located in New York City (`wdt:P131*` → Q60) with an architect (P84) and coordinates (P625). Pre-fetched to `wd_source.json`; processed by `prep_extras.py`.
 - Each building keeps its architect(s), construction year and style where present, plus links to the building's and architect's Wikipedia articles.
