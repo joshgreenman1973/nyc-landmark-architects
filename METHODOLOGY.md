@@ -87,7 +87,7 @@ An optional overlay ("Add notable buildings beyond landmarks") shows **1,522 New
 
 - **Designated buildings only.** This is not a citywide architect index. A building with no landmark status will not appear, even if its architect is well documented elsewhere.
 - **Attribution gaps.** About 10,500 designated buildings (~27%) have no named architect in LPC records, often because the designer of an older or vernacular structure is unknown.
-- **Firm-level grouping.** Architects are grouped on the exact text in the `arch_build` field. A firm written two different ways (for example with and without "& Co.") will appear as two entries, and joint attributions like "Smith (or) Jones" are treated as a single distinct value. No name-splitting or fuzzy matching is applied.
+- **Firm-level grouping.** Architects are grouped on the canonical name described under "Architect name normalization," not the exact text in the `arch_build` field. A firm written two different ways in substance (for example with and without "& Co.") will still appear as two entries, and joint attributions like "Smith (or) Jones" are grouped under the first name only. No fuzzy matching is applied.
 - **Centroids, not footprints.** Each building is a single point at the footprint centroid, not its outline.
 - **Dates are approximate.** Many source dates are circa values; the numeric year used for filtering is the earliest four-digit year present.
 
